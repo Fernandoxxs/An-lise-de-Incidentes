@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard de Análise de Incidentes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  </head>
+  <body>
+    <div class="container">
+      <header class="topbar">
+        <div class="title-wrap">
+          <h1>Análise de Incidentes de Impactos</h1>
+        </div>
+        <div class="actions">
+          <label class="file-upload">
+            <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" />
+            <span>Importar</span>
+          </label>
+          <button id="clearDataBtn" class="secondary-btn" type="button">Limpar</button>
+        </div>
+      </header>
+
+      <section class="filters-panel card">
+        <div class="filter-group">
+          <label for="ufFilter">UF</label>
+          <select id="ufFilter">
+            <option value="all">Todas as UFs</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="siteTypeFilter">Tipo de site</label>
+          <select id="siteTypeFilter">
+            <option value="all">Todos</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="impactFilter">Tipo de impacto</label>
+          <select id="impactFilter">
+            <option value="all">Todos</option>
+          </select>
+        </div>
+
+        <div class="filter-group date-filter">
+          <label for="dateFromFilter">Data inicial</label>
+          <div class="date-input-wrap">
+            <input id="dateFromFilter" class="date-input" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off" disabled />
+            <button class="date-picker-trigger" type="button" aria-label="Abrir calendário para data inicial" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+            </button>
+            <input id="dateFromPicker" class="date-picker-native" type="date" tabindex="-1" aria-label="Selecionar data inicial" disabled />
+          </div>
+        </div>
+
+        <div class="filter-group date-filter">
+          <label for="dateToFilter">Data final</label>
+          <div class="date-input-wrap">
+            <input id="dateToFilter" class="date-input" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off" disabled />
+            <button class="date-picker-trigger" type="button" aria-label="Abrir calendário para data final" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+            </button>
+            <input id="dateToPicker" class="date-picker-native" type="date" tabindex="-1" aria-label="Selecionar data final" disabled />
+          </div>
+        </div>
+        <p id="dateFilterHint" class="filter-hint">Importe uma planilha com coluna de data para habilitar o filtro por período.</p>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat-card impact">
+          <div class="stat-label">Total de impactos</div>
+          <div id="totalImpactos" class="stat-value">0</div>
+        </article>
+
+        <article class="stat-card infrastructure">
+          <div class="stat-label">Incidentes infraestrutura</div>
+          <div id="totalInfra" class="stat-value">0</div>
+        </article>
+
+        <article class="stat-card corrected">
+          <div class="stat-label">Incidentes corrigidos</div>
+          <div id="totalCorrigidos" class="stat-value">0</div>
+        </article>
+
+        <article class="stat-card date-card">
+          <div id="deviceDateValue" class="stat-value stat-date-value">--</div>
+        </article>
+      </section>
+
+      <section class="charts-grid">
+        <article class="panel chart-panel pie-panel">
+          <div class="panel-header">
+            <h2>Contagem de impactos por UF</h2>
+          </div>
+          <div class="chart-wrap pie-chart-wrap">
+            <canvas id="impactByUfChart"></canvas>
+          </div>
+          <div class="summary-box" id="summaryImpactByUf"></div>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-header">
+            <h2>Tipos de impactos</h2>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="impactTypesChart"></canvas>
+          </div>
+          <div class="summary-box" id="summaryImpactTypes"></div>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-header">
+            <h2>Incidentes únicos de infraestrutura por UF</h2>
+          </div>
+          <div class="chart-wrap site-chart-wrap">
+            <canvas id="uniqueInfraByUfChart"></canvas>
+          </div>
+          <div class="summary-box" id="summaryUniqueInfraByUf"></div>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-header">
+            <h2>Impacto por tipo de site</h2>
+          </div>
+          <div class="chart-wrap site-chart-wrap">
+            <canvas id="impactBySiteChart"></canvas>
+          </div>
+          <div class="summary-box" id="summaryImpactBySite"></div>
+        </article>
+
+        <article class="panel chart-panel wide">
+          <div class="panel-header">
+            <h2>Impactos e incidentes únicos de infraestrutura por UF</h2>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="impactVsInfraChart"></canvas>
+          </div>
+          <div class="summary-box" id="summaryImpactVsInfra"></div>
+        </article>
+
+        <article class="panel table-panel wide">
+          <div class="panel-header split-row">
+            <h2>Analítico</h2>
+            <div class="table-header-actions">
+              <button id="exportAnalyticalBtn" class="export-btn" type="button" disabled>Extrair</button>
+              <div class="filter-group table-filter">
+                <label for="tableUfFilter">Filtrar tabela por UF</label>
+                <select id="tableUfFilter">
+                  <option value="all">Todas as UFs</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="infraTableHead"></thead>
+              <tbody id="infraTableBody"></tbody>
+            </table>
+          </div>
+          <div class="summary-box" id="summaryInfraTable"></div>
+        </article>
+      </section>
+
+      <section class="panel image-panel">
+        <div class="panel-header split-row">
+          <h2>Campo de imagem</h2>
+          <div class="image-actions">
+            <label class="file-upload image-upload">
+              <input id="imageInput" type="file" accept="image/*" />
+              <span>Importar</span>
+            </label>
+            <button id="clearImageBtn" class="secondary-btn" type="button">Limpar imagem</button>
+          </div>
+        </div>
+        <div class="image-preview-area">
+          <img id="uploadedImage" alt="Imagem importada" hidden />
+          <div id="noImagePlaceholder" class="placeholder">Nenhuma imagem importada.</div>
+        </div>
+        <div class="summary-box" id="summaryImage"></div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
